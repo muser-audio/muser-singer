@@ -1,5 +1,6 @@
 """检验：python3 holdout.py <歌手> <模型文件> <没训练过的录音的名字开头>
 让模型照那些没训练过的录音的时间和音高唱一遍，和录音本身比（三分之一倍频程、逐帧的谱差，dB；越小越像）。"""
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))      # 公用的模块在上一层
 import sys, glob, json, os, numpy as np, torch
 from common import *; import model; from model import *
 from scipy.signal import stft

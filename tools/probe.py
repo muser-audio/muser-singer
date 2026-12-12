@@ -1,5 +1,6 @@
 """查"听不听得清"：拿录音里每个韵母的样子当模板，看一段声音里每个字的元音像不像它该是的那个韵母。
 量的是元音中段的谱包络（去掉音高的影响：倒谱的前 24 项），最近邻。准不准只说明元音对不对，辅音另外看。"""
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))      # 公用的模块在上一层
 import glob, json, os, sys, numpy as np
 from common import *
 

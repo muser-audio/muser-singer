@@ -1,6 +1,7 @@
 """把现有的单字声库（muser voice record 录的：<音高>/<字>.wav + oto.ini）转成歌手目录里的"句子"（一句只有一个字）。
 只为了在没有整句录音的时候把训练和合成跑通，也当对照：只用单字训练出来是什么样。
 用法：python3 from_voicebank.py <歌手名> ~/Music/voices/cloudbeer"""
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))      # 公用的模块在上一层
 import sys, os, shutil
 from common import *
 d = singer_dir(sys.argv[1]); src = os.path.expanduser(sys.argv[2]); takes = {}

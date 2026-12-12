@@ -1,4 +1,5 @@
 """比两个模型照同一句录音重唱：python3 ganeval.py <歌手> <录音 key，如 57_tiwochang-008> <输出目录> <模型:名字> …"""
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))      # 公用的模块在上一层
 import sys, os, json, numpy as np, torch
 from scipy.signal import stft
 from common import *; import model; from model import *

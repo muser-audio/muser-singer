@@ -105,13 +105,32 @@ python3 mix.py  <名字> song.muser.json --method mel -o song.wav         # 把�
 | | |
 |---|---|
 | `prep.py` `serve.py` `record.html` `guide.py` | 排句子、录音页面、导唱 |
-| `align.py` `alplot.py` | 对齐、画对齐图 |
+| `align.py` | 对齐 |
 | `trainer.py` | 训练的总入口（选方法） |
 | `train.py` `model.py` `disc.py` | `ddsp` / `ddsp-gan`：训练、网络和发声公式、修饰网络和鉴别器 |
 | `meltrain.py` `melmodel.py` `vocode.py` `melfilter.py` | `mel`：训练、网络、声码器、mel 滤波器 |
 | `sing.py` `melsing.py` `mix.py` | 唱（只出人声）、连伴奏渲染 |
-| `holdout.py` `meleval.py` `ganeval.py` `diag.py` `oracle.py` `probe.py` | 检验和找毛病用的 |
+| `tools/` | 检验和找毛病用的：`holdout.py` `meleval.py`（留一部分录音不训练，看差多少）、`ganeval.py`、`diag.py`、`oracle.py`、`alplot.py`（画对齐）、`retrain_all.sh`（三种方法依次从头训练并计时） |
+| `examples/` | 示范曲《替我唱》的 muser 工程（整首和短版）：歌声那条轨写的是 muser 自带的男高音，用 `mix.py` 换成你的 |
 | `score.py` `common.py` | 读 muser 工程、公用的东西 |
 | `docs/` | 做法的说明和过程记录 |
 
 模型、声码器、录音都不在仓库里。
+
+## 试一下示范曲
+
+```
+python3 prep.py <名字> examples/tiwochang-short.muser.json --pitches E3,A3,E4     # 11 句，三个音高各念一遍，约 7 分钟
+python3 serve.py <名字>            # 录
+python3 align.py <名字>
+python3 trainer.py <名字> --method mel --steps 6000
+python3 mix.py <名字> examples/tiwochang-short.muser.json --method mel -o tiwochang.wav
+```
+
+伴奏用的乐器在 [muser-yinse](https://github.com/claw-works/muser-yinse) 里（`MUSER_YINSE_PATH` 指过去）。
+
+## 授权
+
+代码：MIT 或 Apache-2.0，任选（和 muser 一样）。示范曲《替我唱》（词、曲、编曲：克劳德·肥波）随代码同样的授权。
+声码器不在仓库里，各有各的授权：Chiaki-Vocoder 是 Apache-2.0（© Chiaki.C，用的时候保留它的 LICENSE 和 NOTICE.txt）；BigVGAN 是 MIT（NVIDIA）。
+你录的声音和训练出来的模型是你自己的。

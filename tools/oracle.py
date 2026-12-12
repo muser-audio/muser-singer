@@ -5,6 +5,7 @@
   C  嘴型只用 30 个点来画（现在模型的画法）的上限
   D  现在的模型（网络猜的嘴型）
 B 不好 = 泛音 + 噪声这个公式本身不够；B 好 C 不好 = 30 个点太粗；C 好 D 不好 = 网络没学好（数据少）。"""
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))      # 公用的模块在上一层
 import sys, os, json, math, numpy as np, torch, torch.nn.functional as F
 from common import *; import model; from model import *
 d = singer_dir(sys.argv[1]); key = sys.argv[2]; out = sys.argv[3]; os.makedirs(out, exist_ok=True)

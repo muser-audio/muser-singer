@@ -105,13 +105,32 @@ Also:
 | | |
 |---|---|
 | `prep.py` `serve.py` `record.html` `guide.py` | lines to record, the recording page, the guide vocal |
-| `align.py` `alplot.py` | alignment, and a plot of it |
+| `align.py` | alignment |
 | `trainer.py` | the one entry for training (choose the method) |
 | `train.py` `model.py` `disc.py` | `ddsp` / `ddsp-gan`: training, the network and the synthesis formula, refiner and discriminators |
 | `meltrain.py` `melmodel.py` `vocode.py` `melfilter.py` | `mel`: training, the network, the vocoders, the mel filterbank |
 | `sing.py` `melsing.py` `mix.py` | singing (the vocal alone), rendering with the accompaniment |
-| `holdout.py` `meleval.py` `ganeval.py` `diag.py` `oracle.py` `probe.py` | checks and diagnostics |
+| `tools/` | checks and diagnostics: `holdout.py`, `meleval.py` (hold some takes out of training and measure the gap), `ganeval.py`, `diag.py`, `oracle.py`, `alplot.py` (plot the alignment), `retrain_all.sh` (train the three methods from scratch, timed) |
+| `examples/` | the demo song 替我唱 (Sing for me) as muser projects, full and short: the sung track is written for muser's built-in tenor; `mix.py` replaces it with yours |
 | `score.py` `common.py` | reading muser projects, shared code |
 | `docs/` | how it works and the record of the experiments (Chinese) |
 
 Models, vocoders and recordings are not in the repository.
+
+## Try the demo song
+
+```
+python3 prep.py <name> examples/tiwochang-short.muser.json --pitches E3,A3,E4     # 11 lines, once on each of three pitches, about 7 minutes
+python3 serve.py <name>            # record
+python3 align.py <name>
+python3 trainer.py <name> --method mel --steps 6000
+python3 mix.py <name> examples/tiwochang-short.muser.json --method mel -o tiwochang.wav
+```
+
+The accompaniment's instruments are in [muser-yinse](https://github.com/claw-works/muser-yinse) (point `MUSER_YINSE_PATH` at it).
+
+## Licence
+
+Code: MIT or Apache-2.0, at your option (as muser). The demo song 替我唱 (words, music and arrangement: 克劳德·肥波) comes under the same terms.
+The vocoders are not in the repository and have their own licences: Chiaki-Vocoder is Apache-2.0 (© Chiaki.C; keep its LICENSE and NOTICE.txt when you use it); BigVGAN is MIT (NVIDIA).
+Your recordings and the models trained on them are yours.

@@ -1,0 +1,84 @@
+# 替我唱
+# 每行歌词下面是它唱的音节（拼音）。改了字以后用 `muser lyrics edit` 把音符对上。
+
+[主歌一]
+从小老师就说我五音不全
+cong xiao lao shi jiu shuo wo wu yin bu quan
+站在合唱队里假装唱得欢
+zhan zai he chang dui li jia zhuang chang de huan
+朋友抢着话筒我鼓掌在旁边
+peng you qiang zhe hua tong wo gu zhang zai pang bian
+有一首歌在心里憋了好多年
+you yi shou ge zai xin li bie le hao duo nian
+
+[导歌]
+它说不用会唱念给我听就好
+ta shuo bu yong hui chang nian gei wo ting jiu hao
+一拍念一个字像小时候背书
+yi pai nian yi ge zi xiang xiao shi hou bei shu
+
+[副歌]
+替我唱 替我唱
+ti wo chang ti wo chang
+把我说不出口的 都唱得响亮
+ba wo shuo bu chu kou de dou chang de xiang liang
+用我的嗓音 飞到够不着的地方
+yong wo de sang yin fei dao gou bu zhao de di fang
+原来我的声音 也可以这样
+yuan lai wo de sheng yin ye ke yi zhe yang
+
+[主歌二]
+对着话筒念完窗外天已亮
+dui zhe hua tong nian wan chuang wai tian yi liang
+它把每个字都仔细量一遍
+ta ba mei ge zi dou zi xi liang yi bian
+哪里是嘴唇哪里是舌尖
+na li shi zui chun na li shi she jian
+哪里藏着我没说出的想念
+na li cang zhe wo mei shuo chu de xiang nian
+
+[导歌]
+它说再等一会儿月亮爬上屋顶
+ta shuo zai deng yi hui er yue liang pa shang wu ding
+按下去的那一刻我听见我自己
+an xia qu de na yi ke wo ting jian wo zi ji
+
+[副歌]
+替我唱 替我唱
+ti wo chang ti wo chang
+把跑调的那些年 都轻轻原谅
+ba pao diao de na xie nian dou qing qing yuan liang
+一句一句 从我胸口涌上来 滚烫
+yi ju yi ju cong wo xiong kou yong shang lai gun tang
+原来我的声音 也可以这样
+yuan lai wo de sheng yin ye ke yi zhe yang
+
+[桥]
+也许还不够好 有一点生涩
+ye xu hai bu gou hao you yi dian sheng se
+像刚学会走路 摇摇晃晃的
+xiang gang xue hui zou lu yao yao huang huang de
+可那是我的 不是别人的
+ke na shi wo de bu shi bie ren de
+笨也好 怪也好 是我自己的歌
+ben ye hao guai ye hao shi wo zi ji de ge
+
+[副歌]
+替我唱 替我唱
+ti wo chang ti wo chang
+把我说不出口的 都唱得响亮
+ba wo shuo bu chu kou de dou chang de xiang liang
+用我的嗓音 飞到够不着的地方
+yong wo de sang yin fei dao gou bu zhao de di fang
+原来我的声音 也可以这样
+yuan lai wo de sheng yin ye ke yi zhe yang
+
+[副歌]
+替我唱 替我唱
+ti wo chang ti wo chang
+春风夏雨 都替我唱
+chun feng xia yu dou ti wo chang
+谁说五音不全 就不能歌唱
+shui shuo wu yin bu quan jiu bu neng ge chang
+下一句 我想自己唱
+xia yi ju wo xiang zi ji chang

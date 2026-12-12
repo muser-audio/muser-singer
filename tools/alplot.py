@@ -1,4 +1,5 @@
 """看对齐：python3 alplot.py <歌手> <out.png> <句子 key…>  白线=字的开头，绿虚线=元音开头，黄=拍子。"""
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))      # 公用的模块在上一层
 import sys, json, os, numpy as np
 from common import *
 from scipy.signal import stft

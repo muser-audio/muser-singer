@@ -1,0 +1,28 @@
+# 替我唱（短版）
+# 每行歌词下面是它唱的音节（拼音）。改了字以后用 `muser lyrics edit` 把音符对上。
+
+[主歌一]
+从小老师就说我五音不全
+cong xiao lao shi jiu shuo wo wu yin bu quan
+站在合唱队里假装唱得欢
+zhan zai he chang dui li jia zhuang chang de huan
+朋友抢着话筒我鼓掌在旁边
+peng you qiang zhe hua tong wo gu zhang zai pang bian
+有一首歌在心里憋了好多年
+you yi shou ge zai xin li bie le hao duo nian
+
+[导歌]
+它说不用会唱念给我听就好
+ta shuo bu yong hui chang nian gei wo ting jiu hao
+一拍念一个字像小时候背书
+yi pai nian yi ge zi xiang xiao shi hou bei shu
+
+[副歌]
+替我唱 替我唱
+ti wo chang ti wo chang
+把我说不出口的 都唱得响亮
+ba wo shuo bu chu kou de dou chang de xiang liang
+用我的嗓音 飞到够不着的地方
+yong wo de sang yin fei dao gou bu zhao de di fang
+原来我的声音 也可以这样
+yuan lai wo de sheng yin ye ke yi zhe yang

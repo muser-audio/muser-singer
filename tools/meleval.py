@@ -1,5 +1,6 @@
 """第二条路的检验：python3 meleval.py <歌手> <模型> <录音名字的开头> [输出目录]
 让模型照这些录音的时间和音高出 mel、过声码器，和录音比（和 holdout.py 同一个量法）；也给出"录音自己的 mel 过声码器"的数（声码器的上限）。"""
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))      # 公用的模块在上一层
 import sys, glob, json, os, numpy as np, torch
 from scipy.signal import stft, resample_poly
 from common import *
