@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+# 模型、声码器权重、录音、试听都不进仓库
+*.pt
+*.onnx
+*.bin
+*.safetensors
+*.wav
+*.mp3
+*.npz
+*.npy
+vocoders/

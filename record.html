@@ -1,0 +1,125 @@
+<!doctype html><meta charset="utf-8"><title>念歌词</title>
+<style>
+body{background:#14161a;color:#e6e6e6;font:16px/1.5 -apple-system,"PingFang SC",sans-serif;margin:0;padding:24px 32px}
+h1{font-size:18px;margin:0 0 4px} .hint{color:#8a9099;font-size:13px;margin-bottom:16px}
+.bar{display:flex;gap:8px;align-items:center;margin:12px 0}
+button{background:#2a2f37;color:#e6e6e6;border:1px solid #3a404a;border-radius:6px;padding:6px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+button.on{background:#ffd166;color:#14161a;border-color:#ffd166} button:hover{border-color:#ffd166}
+#now{font-size:44px;letter-spacing:6px;margin:28px 0 6px;min-height:66px} #now span{padding:0 2px;color:#59616c} #now span.cur{color:#ffd166} #now span.past{color:#e6e6e6}
+#py{color:#8a9099;font-size:18px;letter-spacing:2px;min-height:28px} #dots{font-size:28px;letter-spacing:10px;height:40px;color:#59616c} #dots b{color:#ffd166}
+#list{margin-top:24px;max-height:42vh;overflow:auto;border-top:1px solid #2a2f37}
+.row{display:flex;gap:12px;padding:5px 4px;border-bottom:1px solid #20242a;cursor:pointer;font-size:14px} .row.sel{background:#20242a} .row .ok{color:#6fcf97;width:18px} .row .n{color:#59616c;width:36px}
+#msg{color:#ffd166;min-height:24px}
+#mic{display:flex;gap:12px;align-items:center;margin:10px 0;font-size:13px;color:#8a9099}
+#meter{position:relative;width:360px;height:14px;background:#20242a;border-radius:3px;overflow:hidden}
+#meter .zone{position:absolute;top:0;bottom:0;background:#24402f} #meter .lv{position:absolute;left:0;top:0;bottom:0;background:#6fcf97;width:0} #meter .pk{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:0}
+#meter.hot .lv{background:#eb5757} #meter.low .lv{background:#8a9099}
+.row .q{margin-left:auto;color:#6fcf97;font-size:12px} .row .q.bad{color:#eb5757} .row .q.mid{color:#ffd166}
+</style>
+<h1>录歌词 <span id="modes" style="margin-left:16px"><button id="mChant" class="on">基础：平着念</button> <button id="mSing">升级：照旋律唱（可选）</button></span></h1>
+<div class="hint" id="hintSing" style="display:none">戴耳机。先按 G 听一遍导唱（电脑合成的声音，只是告诉你旋律和快慢），再按空格录：两下预备之后照着唱，录的时候耳机里小声放着导唱。用你自己的咬字和力气唱，不用学导唱的声音；唱不准也没关系，程序学的是你实际唱出来的音。太高或太低就用"移调"整句挪到舒服的地方。想录哪几句录哪几句，不用全录。</div>
+<div class="hint" id="hintChant">戴耳机。按空格开始：先响两下预备，然后跟着提示一拍念一个字，音高就平在耳机里那个音上。念错了再按空格重录这一句；录到一半按空格或 Esc 停下（这一句不存）。T 是试唱：一样的预备和提示，只是不录。← → 换句子。</div>
+<div class="bar"><span id="pitchRow">音高：<span id="pitches"></span></span><span id="shiftRow" style="display:none">移调：<button id="sDown">−</button> <b id="shiftV" style="display:inline-block;min-width:76px;text-align:center">原调</b> <button id="sUp">+</button> <button id="gOn" style="margin-left:16px">录的时候放导唱：开</button></span> <span style="margin-left:24px" id="count"></span></div>
+<div id="mic"><button id="check">检查话筒</button><div id="meter" title="念的时候白线落在深绿那一段里就行（峰值 −24 到 −3 dB）。录得轻一点没关系，程序会自己调到一样响；要紧的是别录爆，和每句录完报的信噪比"><div class="zone"></div><div class="lv"></div><div class="pk"></div></div><span id="micmsg">先点"检查话筒"：安静两秒量环境声，再照平时的音量念一句看音量表</span></div>
+<div id="dots"></div><div id="now"></div><div id="py"></div><div id="msg"></div>
+<div class="bar"><button id="go">开始录（空格）</button><button id="try">试唱（不录，T）</button><button id="guide" style="display:none">听导唱（G）</button><button id="stop">停止（Esc）</button><button id="play">听这一句的录音</button><button id="auto">录完自动下一句：开</button></div>
+<div class="hint" style="margin:14px 0 -14px">每句后面的两个数：<b style="color:#e6e6e6">峰值</b>（最响的一下占满刻度的多少；轻一点没关系，别到 1 就行）· <b style="color:#e6e6e6">信噪比</b>（念着时比没念时响多少，越大越干净；是程序降噪之后的数）。 <span style="color:#6fcf97">绿 = 好</span>　<span style="color:#ffd166">黄 = 能用但底噪偏多（信噪比不到 38 dB）</span>　<span style="color:#eb5757">红 = 建议重录（信噪比不到 30 dB，或几乎没声、录爆）</span></div>
+<div id="list"></div>
+<script>
+let S=null,cur=0,pitch=null,busy=false,auto=true,ctx=null,stream=null,node=null,chunks=null,live=[],aborted=false,pending=null;const COUNT=2;let mode="chant",shift=0,guideOn=true,guideCache={};let an=null,anBuf=null,pkHold=0,pkT=0,ambient=null;
+const DB=x=>20*Math.log10(Math.max(x,1e-6));const POS=db=>Math.max(0,Math.min(1,(db+60)/60));   // 音量表：−60…0 dB
+async function openMic(){
+  if(!ctx)ctx=new AudioContext({sampleRate:48000});
+  if(stream)return;
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=ctx.createMediaStreamSource(stream);node=ctx.createScriptProcessor(4096,1,1);node.onaudioprocess=e=>{if(chunks)chunks.push({t:e.playbackTime,d:new Float32Array(e.inputBuffer.getChannelData(0))})};
+  const mute=ctx.createGain();mute.gain.value=0;src.connect(node).connect(mute).connect(ctx.destination);
+  an=ctx.createAnalyser();an.fftSize=2048;anBuf=new Float32Array(2048);src.connect(an);
+  const z=document.querySelector("#meter .zone");z.style.left=POS(-24)*100+"%";z.style.width=(POS(-3)-POS(-24))*100+"%";
+  const lab=stream.getAudioTracks()[0].label;$("micmsg").textContent="话筒："+lab;
+  const loop=()=>{an.getFloatTimeDomainData(anBuf);let p=0,r=0;for(const v of anBuf){p=Math.max(p,Math.abs(v));r+=v*v}r=Math.sqrt(r/anBuf.length);
+    const now=performance.now();if(p>pkHold||now-pkT>1500){pkHold=p;pkT=now}
+    const m=$("meter");m.querySelector(".lv").style.width=POS(DB(p))*100+"%";m.querySelector(".pk").style.left=POS(DB(pkHold))*100+"%";m.className=pkHold>0.9?"hot":(pkHold<0.06?"low":"");
+    window._rms=r;requestAnimationFrame(loop)};loop();
+}
+async function checkMic(){
+  if(busy)return;await openMic();await ctx.resume();
+  $("micmsg").textContent="别出声，量两秒环境声…";let acc=0,n=0;const t0=performance.now();
+  await new Promise(res=>{const it=setInterval(()=>{acc+=window._rms*window._rms;n++;if(performance.now()-t0>2000){clearInterval(it);res()}},40)});
+  ambient=DB(Math.sqrt(acc/n));const lab=stream.getAudioTracks()[0].label;
+  const v=ambient>-45?"环境太吵（或者话筒的增益开得太大）：换个安静的地方":(ambient>-55?"环境有点吵，能录，离话筒近一点会好些":"环境够安静");
+  $("micmsg").innerHTML="话筒："+lab+" · 环境声 "+ambient.toFixed(0)+" dB："+v+"。现在照念歌词的音量念几个字：白线落在深绿那一段里就行。";
+}
+const NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];const nm=m=>NAMES[m%12]+(Math.floor(m/12)-1);
+const $=id=>document.getElementById(id);
+async function load(){S=await (await fetch("/session")).json();if(pitch===null)pitch=S.pitches[0];draw();}
+function key(i){return (mode==="sing"?"sung":pitch)+"/"+S.lines[i].id}
+function setMode(m){if(busy)return;mode=m;$("mChant").className=m==="chant"?"on":"";$("mSing").className=m==="sing"?"on":"";for(const [id,on] of [["hintChant",m==="chant"],["hintSing",m==="sing"],["pitchRow",m==="chant"],["shiftRow",m==="sing"],["guide",m==="sing"],["auto",m==="chant"]])$(id).style.display=on?"":"none";draw()}
+async function guideBuf(L){const k=L.id+"/"+shift;if(!guideCache[k]){$("msg").textContent="在准备导唱…";const r=await fetch("/guide?line="+encodeURIComponent(L.id)+"&shift="+shift);if(!r.ok){$("msg").textContent="导唱做不出来："+((await r.json()).error||r.status);return null}guideCache[k]=await ctx.decodeAudioData(await r.arrayBuffer());$("msg").textContent=""}return guideCache[k]}
+function draw(){
+  $("pitches").innerHTML="";S.pitches.forEach(p=>{const b=document.createElement("button");b.textContent=nm(p);if(p===pitch)b.className="on";b.onclick=()=>{pitch=p;draw()};$("pitches").appendChild(b)});
+  const done=S.lines.filter((l,i)=>S.done.includes(key(i))).length;$("count").textContent=(mode==="sing"?"照旋律唱的录了 ":"这个音高录了 ")+done+" / "+S.lines.length+" 句";
+  $("shiftV").textContent=shift===0?"原调":(shift>0?"高 ":"低 ")+Math.abs(shift)+" 个半音";
+  const L=S.lines[cur];$("now").innerHTML=[...(L.text||L.syllables.join(" "))].map(c=>"<span>"+c+"</span>").join("");$("py").textContent=L.syllables.join("  ");
+  $("list").innerHTML="";S.lines.forEach((l,i)=>{const r=document.createElement("div");r.className="row"+(i===cur?" sel":"");r.innerHTML='<span class="ok">'+(S.done.includes(key(i))?"✓":"")+'</span><span class="n">'+(i+1)+"</span><span>"+(l.text||"")+'</span><span style="color:#59616c">'+l.syllables.join(" ")+"</span>"+(()=>{const q=(S.quality||{})[key(i)];if(!q)return"";const c=q[1]<30||q[0]<0.03||q[0]>0.98?"bad":(q[1]<38?"mid":"");return '<span class="q '+c+'" title="峰值 / 信噪比">'+q[0].toFixed(2)+" · "+q[1].toFixed(0)+" dB</span>"})();r.onclick=()=>{if(!busy){cur=i;draw()}};$("list").appendChild(r);if(i===cur)r.scrollIntoView({block:"nearest"})});
+}
+function wav(samples,sr){const b=new ArrayBuffer(44+samples.length*2),v=new DataView(b);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+samples.length*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,samples.length*2,true);
+  for(let i=0;i<samples.length;i++){const x=Math.max(-1,Math.min(1,samples[i]));v.setInt16(44+i*2,x*32767,true)}return b}
+function click(t,hz,g){const o=ctx.createOscillator(),a=ctx.createGain();o.frequency.value=hz;a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(0.0001,t+0.05);o.connect(a).connect(ctx.destination);o.start(t);o.stop(t+0.06);live.push(a)}
+function stop(){if(pending){clearTimeout(pending);pending=null}if(!busy)return;aborted=true;live.forEach(a=>{try{a.gain.cancelScheduledValues(0);a.gain.value=0;a.disconnect()}catch(e){}});live=[];$("msg").textContent="停了，这一句没有存"}
+async function run(rec){
+  if(busy)return;busy=true;aborted=false;live=[];$("msg").textContent=rec?"":(rec===null?"导唱":"试唱：不录音");
+  if(!ctx)ctx=new AudioContext({sampleRate:48000});
+  if(rec)await openMic();
+  await ctx.resume();
+  const L=S.lines[cur],n=L.syllables.length,sing=mode==="sing";
+  if(sing&&!L.melody){$("msg").textContent="这一句没有旋律（重新跑一遍 prep.py）";busy=false;return}
+  const beat=sing?60/L.tempo:60/S.bpm;let gb=null;
+  if(sing&&(guideOn||rec===null)){gb=await guideBuf(L);if(!gb){busy=false;return}}
+  const onset=sing?L.melody.map(m=>m.t):L.syllables.map((_,i)=>i*beat);          // 每个字的拍点离第一个字多少秒
+  const tail=sing?L.melody[n-1].t+L.melody[n-1].len+beat:(n+1)*beat;
+  const t0=ctx.currentTime+0.25,first=t0+COUNT*beat,end=first+tail;
+  const startT=ctx.currentTime;chunks=rec?[]:null;
+  for(let i=0;i<COUNT;i++)click(t0+i*beat,i===0?1600:1200,0.25);
+  if(sing){
+    if(gb){const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=gb;g.gain.value=rec===null?0.9:0.35;src.connect(g).connect(ctx.destination);src.start(t0);live.push(g)}   // 导唱的文件里第一个字正好在两拍之后
+  }else{
+    for(let i=0;i<n;i++)click(first+i*beat,800,0.07);
+    const o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.value=440*Math.pow(2,(pitch-69)/12);g.gain.setValueAtTime(0.0001,t0);g.gain.linearRampToValueAtTime(0.06,t0+0.2);g.gain.setValueAtTime(0.06,end-0.2);g.gain.linearRampToValueAtTime(0.0001,end);o.connect(g).connect(ctx.destination);o.start(t0);o.stop(end);live.push(g);
+  }
+  const spans=[...$("now").children];
+  const clear=()=>{$("dots").innerHTML="";spans.forEach(s=>s.className="")};
+  const tick=()=>{
+    if(aborted){chunks=null;clear();busy=false;draw();return}
+    const t=ctx.currentTime;if(t<first){const k=Math.floor((t-t0)/beat);$("dots").innerHTML=[...Array(COUNT).keys()].map(i=>i<=k?"<b>●</b>":"○").join("")}else{$("dots").innerHTML="";let k=-1;onset.forEach((o,i)=>{if(t-first>=o)k=i});spans.forEach((s,i)=>s.className=i<k?"past":(i===k?"cur":""))}
+    if(t<end+0.15)requestAnimationFrame(tick);else finish()};
+  const finish=async()=>{
+    if(!rec){clear();busy=false;$("msg").textContent="";draw();return}
+    const got=chunks;chunks=null;const sr=ctx.sampleRate;let len=0;got.forEach(c=>len+=c.d.length);const all=new Float32Array(len);let o2=0;got.forEach(c=>{all.set(c.d,o2);o2+=c.d.length});
+    const rec0=got.length?got[0].t:startT;                       // 录音的第一个样本是页面时钟的几秒
+    const lat=(ctx.outputLatency||0)+(ctx.baseLatency||0);
+    const q=await (await fetch("/save?pitch="+pitch+"&line="+encodeURIComponent(L.id)+"&first="+(first-rec0)+"&beat="+beat+"&latency="+lat+(sing?"&sung=1&shift="+shift:""),{method:"POST",body:wav(all,sr)})).json();
+    if(!S.done.includes(key(cur)))S.done.push(key(cur));S.quality=S.quality||{};S.quality[key(cur)]=[q.peak,q.snr];clear();busy=false;
+    // 判得过不过：峰值和信噪比（念着的时候比没念的时候响多少）。门槛是暂定的：40 dB 以下的录音训练出来明显发乌
+    let bad="";
+    if(q.peak>0.98)bad="录爆了：离话筒远一点，或者把系统里的输入音量调小";
+    else if(q.peak<0.03)bad="几乎没有声音：检查话筒";
+    else if(q.snr<30)bad="太吵或者太轻（信噪比 "+q.snr.toFixed(0)+" dB）：离话筒近一点";
+    const warn=!bad&&q.snr<38?"能用，但底噪偏多（信噪比 "+q.snr.toFixed(0)+" dB）：话筒再近一点会更好":"";
+    $("msg").textContent=bad?bad+"。重录这一句":(warn||"好（峰值 "+q.peak.toFixed(2)+"，信噪比 "+q.snr.toFixed(0)+" dB）");
+    if(auto&&!sing&&!bad&&cur<S.lines.length-1){const keep=$("msg").textContent;cur++;draw();$("msg").textContent=keep;pending=setTimeout(()=>{pending=null;run(true)},warn?1400:700)}else{const keep=$("msg").textContent;draw();$("msg").textContent=keep}};
+  tick();
+}
+$("mChant").onclick=()=>setMode("chant");$("mSing").onclick=()=>setMode("sing");$("guide").onclick=()=>run(null);$("sDown").onclick=()=>{if(!busy){shift--;draw()}};$("sUp").onclick=()=>{if(!busy){shift++;draw()}};$("gOn").onclick=()=>{guideOn=!guideOn;$("gOn").textContent="录的时候放导唱："+(guideOn?"开":"关")};
+$("go").onclick=()=>run(true);$("try").onclick=()=>run(false);$("stop").onclick=stop;$("check").onclick=checkMic;$("auto").onclick=()=>{auto=!auto;$("auto").textContent="录完自动下一句："+(auto?"开":"关")};
+$("play").onclick=()=>{new Audio("/take/"+(mode==="sing"?"sung":pitch)+"/"+encodeURIComponent(S.lines[cur].id)+".wav?"+Date.now()).play()};
+document.onkeydown=e=>{
+  if(e.code==="Escape"){stop()}
+  else if(e.code==="Space"){e.preventDefault();if(busy)stop();else run(true)}
+  else if(e.code==="KeyT"&&!busy){run(false)}
+  else if(e.code==="KeyG"&&!busy&&mode==="sing"){run(null)}
+  else if(!busy&&e.code==="ArrowRight"&&cur<S.lines.length-1){cur++;draw()}
+  else if(!busy&&e.code==="ArrowLeft"&&cur>0){cur--;draw()}};
+load();
+</script>
