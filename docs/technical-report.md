@@ -2,7 +2,7 @@
 
 技术报告 · singer-lab 第四版 · 2026 年 12 月 7 日
 
-> **这是 2026-12-07 的一份记录**，另一位 agent 写的，原样保留；文末的复现命令是当时的（`align.py` 现在是 `muser singer align`，`holdout.py` 在 `tools/`）。那时只有 `ddsp` 一种方法。之后变了的：默认只用平着念的录音；加了 `mel`、`ddsp-gan` 两种方法和接着练；排句子、录音、对齐搬进了 muser（`muser singer prep / record / align`，原来的 `prep.py` `serve.py` `record.html` `align.py` 已删）；`holdout.py` 等检验脚本在 `tools/`；`ddsp` 模型可以导出到 muser 里唱（`export.py`）。现在的用法以根目录的 README 为准，后来的经过见 [experiments.md](experiments.md)。
+> **这是 2026-12-07 的一份记录**，另一位 agent 写的，原样保留；文末的复现命令是当时的（`align.py` 现在是 `muser singer align`，`holdout.py` 在 `tools/`）。那时只有 `ddsp` 一种方法。现在三种方法的说明见 [how-it-is-trained.md](how-it-is-trained.md)。之后变了的：默认只用平着念的录音；加了 `mel`、`ddsp-gan` 两种方法和接着练；排句子、录音、对齐搬进了 muser（`muser singer prep / record / align`，原来的 `prep.py` `serve.py` `record.html` `align.py` 已删）；`holdout.py` 等检验脚本在 `tools/`；`ddsp` 模型可以导出到 muser 里唱（`export.py`）。现在的用法以根目录的 README 为准，后来的经过见 [experiments.md](experiments.md)。
 
 
 ## 摘要
