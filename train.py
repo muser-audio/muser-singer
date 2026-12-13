@@ -19,7 +19,7 @@ ap.add_argument("--preemph", type=float, default=0.0, help="比谱的时候把�
 ap.add_argument("--fast", default="1.5,2.2", help="把录音加快这么多倍也拿来训练（音高不变），让它见过短的字；空着就不加")
 a = ap.parse_args(); d = singer_dir(a.singer); dev = torch.device(("mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device)
 import model, subprocess, tempfile
-from align import frames
+from feats import frames
 model.PITCH_INPUT = a.pitch_input
 items, finals = [], []
 for f in sorted(glob.glob(os.path.join(d, "feats", "*.npz"))):

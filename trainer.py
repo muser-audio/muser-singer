@@ -25,6 +25,10 @@ if method == "ddsp-gan":
         if not os.path.exists(src): sys.exit("ddsp-gan 要接着一个 ddsp 模型练：先 python3 trainer.py %s --method ddsp" % args[0])
         shutil.copy(src, dst)
 if "--out" not in args: extra += ["--out", out]
-here = os.path.dirname(os.path.abspath(__file__)); sys.argv = [os.path.join(here, script)] + args + extra
+here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
+# 录音和对齐在 muser 里做（muser singer record / align）：这里把它的结果读进来
+import feats; from common import singer_dir as _sd
+if not feats.convert(_sd(args[0])): sys.exit("还没有对齐：先 `muser singer align %s`" % args[0])
+sys.argv = [os.path.join(here, script)] + args + extra
 print("方法 %s：%s %s" % (method, script, " ".join(sys.argv[1:])), flush=True)
 runpy.run_path(sys.argv[0], run_name="__main__")

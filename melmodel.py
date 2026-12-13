@@ -11,7 +11,7 @@ FPS = MSR / MHOP
 MEL_FLOOR = math.log(1e-5)
 
 def mel_frames(segs, n):
-    """和 align.frames 一样，只是按 mel 的帧（第 i 帧的中心在 (i+0.5)·512 个样本处）。"""
+    """和 feats.frames 一样，只是按 mel 的帧（第 i 帧的中心在 (i+0.5)·512 个样本处）。"""
     idx = -np.ones(n, int); tv = np.zeros(n); te = np.zeros(n); du = np.zeros(n); t = (np.arange(n) + 0.5) / FPS
     for k, s in enumerate(segs):
         m = (t >= s["start"]) & (t < s["end"]); idx[m] = k; tv[m] = t[m] - s["vowel"]; te[m] = s["end"] - t[m]; du[m] = s["end"] - s["vowel"]

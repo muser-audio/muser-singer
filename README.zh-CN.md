@@ -28,7 +28,7 @@
 ## 装
 
 ```
-pip install numpy scipy torch onnxruntime matplotlib
+pip install -r requirements.txt        # numpy scipy torch onnxruntime matplotlib
 ```
 
 还要 `ffmpeg` 和 `muser`（在 PATH 上；`mix.py`、导唱要用）。在 Apple M4 Pro 上用 MPS 训练；别的机器给 `--device cpu` 或 `cuda`。
@@ -47,16 +47,15 @@ chiaki 是 [Chiaki.C](https://huggingface.co/chiakic/chiaki-vocoder) 从零训�
 歌手的东西都在 `~/Music/singers/<名字>/`（录音、标注、模型）。
 
 ```
-# 1 从一首歌的工程里取歌词，排成录音用的句子（可以反复加歌）
-python3 prep.py <名字> song.muser.json --pitches C#3,E3,A3,C4,E4
+# 1–3 录音和预处理在 muser 里做（muser 0.9 起）。最省事：muser studio song.muser.json，点"歌手"页——
+#     选歌手、把这首歌的句子加进来、一句一句念（每句当场报信噪比、当场对齐）、"检查"页看每句对得怎么样、"训练"页点开始。
+#     命令行（给 agent 用）是同一套：
+muser singer prep <名字> song.muser.json --pitches C#3,E3,A3,C4,E4     # 排句子（可以反复加歌）
+muser singer record <名字> --for song.muser.json --open                # 录音页面
+muser singer align <名字>                                              # 对齐：每个字从哪到哪、音高；写 align.json、feats/、stats.json
+muser singer train <名字> --method ddsp                                # 对齐 + 下面第 4 步 + 导出（要让 muser 找到这个仓库：放在 ~/muser-singer，或者设 MUSER_SINGER_HOME）
 
-# 2 录：打开 http://127.0.0.1:8770/ ，戴耳机，一句一句念
-python3 serve.py <名字>
-
-# 3 对齐
-python3 align.py <名字>
-
-# 4 训练（第一次）
+# 4 训练（第一次）。开始前自己会把 muser 对齐的结果读进来（feats.py）
 python3 trainer.py <名字> --method mel --steps 12000
 #   以后新加一首歌：接着练，六成时间练新歌
 python3 trainer.py <名字> --method mel --resume --focus <工程文件名里的字>:0.6 --steps 3000
@@ -64,6 +63,9 @@ python3 trainer.py <名字> --method mel --resume --focus <工程文件名里的
 # 5 唱
 python3 sing.py <名字> song.muser.json --method mel -o vocal.wav        # 只出人声
 python3 mix.py  <名字> song.muser.json --method mel -o song.wav         # 把工程里唱歌的轨换成它，连伴奏一起渲染
+
+# 6 在 muser 里直接唱（只有 ddsp）：导出一个文件，工程里那条轨写 "instrument": "yssinger:<名字>"
+python3 export.py <名字>                                               # 写到歌手目录里的 singer.muser-singer（4 MB）
 ```
 
 **录多少**：每个音高一遍；三个音高（低、中、高）起步，五个更稳。一首 3 分半的歌约 25 句，一个音高念一遍 5 分钟。录音页面会给每一句报信噪比：绿的过，红的重录。普通耳机线上的话筒就行，靠近嘴一拳以内。
@@ -104,8 +106,8 @@ python3 mix.py  <名字> song.muser.json --method mel -o song.wav         # 把�
 
 | | |
 |---|---|
-| `prep.py` `serve.py` `record.html` `guide.py` | 排句子、录音页面、导唱 |
-| `align.py` | 对齐 |
+| （在 muser 里） | 排句子、录音页面、导唱、对齐：`muser singer prep / record / align`，studio 的"歌手"页 |
+| `feats.py` `export.py` | 读 muser 对齐的结果（`align.json` → 训练用的 `feats/*.npz`）；把 ddsp 模型导出给 muser（`singer.muser-singer`） |
 | `trainer.py` | 训练的总入口（选方法） |
 | `train.py` `model.py` `disc.py` | `ddsp` / `ddsp-gan`：训练、网络和发声公式、修饰网络和鉴别器 |
 | `meltrain.py` `melmodel.py` `vocode.py` `melfilter.py` | `mel`：训练、网络、声码器、mel 滤波器 |
@@ -120,9 +122,9 @@ python3 mix.py  <名字> song.muser.json --method mel -o song.wav         # 把�
 ## 试一下示范曲
 
 ```
-python3 prep.py <名字> examples/tiwochang-short.muser.json --pitches E3,A3,E4     # 11 句，三个音高各念一遍，约 7 分钟
-python3 serve.py <名字>            # 录
-python3 align.py <名字>
+muser singer prep <名字> examples/tiwochang-short.muser.json --pitches E3,A3,E4     # 11 句，三个音高各念一遍，约 7 分钟
+muser singer record <名字> --for examples/tiwochang-short.muser.json --open         # 录
+muser singer align <名字>
 python3 trainer.py <名字> --method mel --steps 6000
 python3 mix.py <名字> examples/tiwochang-short.muser.json --method mel -o tiwochang.wav
 ```

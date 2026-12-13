@@ -1,7 +1,7 @@
 """找毛病用：同一句，一次只换一样。A 录音；B 模型照录音的时间和音高重唱；C 时间照录音、音高换成歌里的；D 音高平着、时间换成歌里的；E 都换成歌里的。"""
 import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))      # 公用的模块在上一层
 import sys, os, json, numpy as np, torch
-from common import *; from model import *; from score import sung_notes; from align import frames
+from common import *; from model import *; from score import sung_notes; from feats import frames
 d = singer_dir(sys.argv[1]); key = sys.argv[2]; proj = sys.argv[3]; out = sys.argv[4]; os.makedirs(out, exist_ok=True)
 net, vocab, ck = load_model(os.path.join(d, "model.pt"))
 import model; model.PITCH_INPUT = ck.get("pitch_input", True); model.PITCH_RANGE = ck.get("pitch_range")

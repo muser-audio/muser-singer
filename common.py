@@ -84,7 +84,7 @@ def write_json(p, v):
 
 
 def load_take(path, sr=SR, cut=70.0, clean=True, floor_db=-12.0):
-    """读一句录音，顺手把低处滤掉（默认 70 Hz 以下；训练时用"这个人念的最低音的 0.7 倍"，align.py 量好记在 stats.json 的 hp 里）：那儿只有风扇、桌子、电流的嗡声（人念的最低音也在 100 Hz 以上），不滤它会被当成嗓音学进去。"""
+    """读一句录音，顺手把低处滤掉（默认 70 Hz 以下；训练时用"这个人念的最低音的 0.7 倍"，muser 对齐时量好记在 stats.json 的 hp 里）：那儿只有风扇、桌子、电流的嗡声（人念的最低音也在 100 Hz 以上），不滤它会被当成嗓音学进去。"""
     from scipy.signal import butter, sosfiltfilt
     y = sosfiltfilt(butter(4, cut, "high", fs=sr, output="sos"), load(path, sr))
     return denoise(y, sr, floor_db) if clean and floor_db < 0 else y

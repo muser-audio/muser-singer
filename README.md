@@ -28,7 +28,7 @@ Chosen with `--method` for training and singing; each keeps its own model file, 
 ## Install
 
 ```
-pip install numpy scipy torch onnxruntime matplotlib
+pip install -r requirements.txt        # numpy scipy torch onnxruntime matplotlib
 ```
 
 Also `ffmpeg`, and `muser` on the PATH (for `mix.py` and the guide vocal). Training uses MPS on Apple silicon; pass `--device cpu` or `cuda` elsewhere.
@@ -47,22 +47,23 @@ chiaki is a singing vocoder (NSF-HiFiGAN: mel + f0 to waveform) trained from scr
 Everything of a singer lives in `~/Music/singers/<name>/` (recordings, labels, models).
 
 ```
-# 1 take the lyrics of a song and lay them out as lines to record (repeat for more songs)
-python3 prep.py <name> song.muser.json --pitches C#3,E3,A3,C4,E4
+# 1-3 recording and preparation happen in muser (from muser 0.9). The easy way: muser studio song.muser.json, the Singer page:
+#     choose a singer, add the song's lines, chant them one by one (every take's noise level and alignment shown at once),
+#     look at every take on the Check tab, press Start on the Train tab. The same from the command line (for agents):
+muser singer prep <name> song.muser.json --pitches C#3,E3,A3,C4,E4   # the lines to record (repeat for more songs)
+muser singer record <name> --for song.muser.json --open              # the recording page
+muser singer align <name>                                            # where every syllable is, and the pitch; writes align.json, feats/, stats.json
+muser singer train <name> --method ddsp                              # align + step 4 below + export (muser must find this repository: put it in ~/muser-singer or set MUSER_SINGER_HOME)
 
-# 2 record: open http://127.0.0.1:8770/, wear headphones, chant line by line
-python3 serve.py <name>
-
-# 3 align
-python3 align.py <name>
-
-# 4 train (the first time)
+# 4 train (the first time). It first reads what muser aligned (feats.py)
 python3 trainer.py <name> --method mel --steps 12000
 #   a new song later: continue, 60% of the time on the new song
 python3 trainer.py <name> --method mel --resume --focus <part of the project file name>:0.6 --steps 3000
 
 # 5 sing
 python3 sing.py <name> song.muser.json --method mel -o vocal.wav     # the vocal alone
+# inside muser (ddsp only): export one file, then put "instrument": "yssinger:<name>" on the track
+python3 export.py <name>                                             # writes singer.muser-singer (4 MB) into the singer's folder
 python3 mix.py  <name> song.muser.json --method mel -o song.wav      # replaces the project's sung tracks and renders with the accompaniment
 ```
 
@@ -104,8 +105,8 @@ Also:
 
 | | |
 |---|---|
-| `prep.py` `serve.py` `record.html` `guide.py` | lines to record, the recording page, the guide vocal |
-| `align.py` | alignment |
+| (in muser) | the lines to record, the recording page, the guide vocal, alignment: `muser singer prep / record / align`, the Singer page of muser studio |
+| `feats.py` `export.py` | reading muser's alignment (`align.json` → the `feats/*.npz` training reads); exporting a ddsp model for muser (`singer.muser-singer`) |
 | `trainer.py` | the one entry for training (choose the method) |
 | `train.py` `model.py` `disc.py` | `ddsp` / `ddsp-gan`: training, the network and the synthesis formula, refiner and discriminators |
 | `meltrain.py` `melmodel.py` `vocode.py` `melfilter.py` | `mel`: training, the network, the vocoders, the mel filterbank |
@@ -120,9 +121,9 @@ Models, vocoders and recordings are not in the repository.
 ## Try the demo song
 
 ```
-python3 prep.py <name> examples/tiwochang-short.muser.json --pitches E3,A3,E4     # 11 lines, once on each of three pitches, about 7 minutes
-python3 serve.py <name>            # record
-python3 align.py <name>
+muser singer prep <name> examples/tiwochang-short.muser.json --pitches E3,A3,E4     # 11 lines, once on each of three pitches, about 7 minutes
+muser singer record <name> --for examples/tiwochang-short.muser.json --open         # record
+muser singer align <name>
 python3 trainer.py <name> --method mel --steps 6000
 python3 mix.py <name> examples/tiwochang-short.muser.json --method mel -o tiwochang.wav
 ```

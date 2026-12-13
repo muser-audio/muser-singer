@@ -1,5 +1,7 @@
 # 小模型是怎么训练出来的
 
+> **这是 2026-12-07 的一份记录**，那时项目还叫 `singer-lab`，只有 `ddsp` 一种方法。之后变了的：默认只用平着念的录音；加了 `mel`、`ddsp-gan` 两种方法和接着练；排句子、录音、对齐搬进了 muser（`muser singer prep / record / align`，原来的 `prep.py` `serve.py` `record.html` `align.py` 已删）；`holdout.py` 等检验脚本在 `tools/`；`ddsp` 模型可以导出到 muser 里唱（`export.py`）。现在的用法以根目录的 README 为准，后来的经过见 [experiments.md](experiments.md)。
+
 这篇讲的是 `singer-lab` 里现在这一版的做法：你照着歌词一句一句平着念，程序拿这些录音训练出一个 4 MB 的模型，模型再照谱子把歌唱出来。
 
 写于第四版模型（五个音高、90 句、8.1 分钟录音）。数字都是在你的录音上量到的。
@@ -152,18 +154,19 @@
 
 ## 文件在哪
 
-代码在 `singer-lab/`：
+代码在这个仓库里（当时叫 `singer-lab`）：
 
 | 文件 | 做什么 |
 |---|---|
-| `prep.py` | 从工程里取歌词，排成录音用的句子 |
-| `serve.py`、`record.html` | 录音页面 |
-| `align.py` | 对齐 |
+| `muser singer prep`（在 muser 里） | 从工程里取歌词，排成录音用的句子 |
+| `muser singer record`（muser studio 的"歌手"页） | 录音页面、检查对齐、开始训练 |
+| `muser singer align`（在 muser 里） | 对齐 |
+| `feats.py` | 把 muser 对齐的结果读成训练用的文件 |
 | `model.py` | 网络和合成器 |
 | `train.py` | 训练 |
 | `sing.py` | 照工程唱 |
-| `holdout.py` | 留一个音高做检验 |
-| `diag.py`、`alplot.py` | 找毛病用：同一句一次只换一样；画对齐图 |
+| `tools/holdout.py` | 留一个音高做检验 |
+| `tools/diag.py`、`tools/alplot.py` | 找毛病用：同一句一次只换一样；画对齐图 |
 
 你的东西在 `~/Music/singers/cloudbeer/`：
 
@@ -171,8 +174,8 @@
 |---|---|
 | `takes/` | 你的录音，按音高分目录 |
 | `takes.json`、`session.json` | 录了哪些句子、各自的时间 |
-| `feats/` | 对齐的结果 |
-| `model.pt` | 现在用的模型，4.3 MB |
+| `align.json`、`feats/` | 对齐的结果（muser 写的）和训练读的那一份 |
+| `model.pt`、`singer.muser-singer` | 现在用的 `ddsp` 模型（4.3 MB），和导出给 muser 的那一份 |
 | `model_v1.pt` … `model_v4_*.pt` | 前几版，留着做对比 |
 
 ---

@@ -10,7 +10,7 @@ import argparse, os, json, math, numpy as np, torch
 from common import *
 from model import *
 from score import sung_notes
-from align import frames
+from feats import frames
 
 ap = argparse.ArgumentParser(); ap.add_argument("singer"); ap.add_argument("project"); ap.add_argument("-o", "--out", default="sing.wav"); ap.add_argument("--track")
 ap.add_argument("--from", dest="t0", type=float, default=0.0); ap.add_argument("--to", dest="t1", type=float, default=1e9); ap.add_argument("--transpose", type=int, default=0); ap.add_argument("--vibrato", type=float, default=None)
@@ -18,6 +18,7 @@ ap.add_argument("--wobble", type=float, default=1.0, help="音高不那么死：
 ap.add_argument("--model", default="model.pt"); ap.add_argument("--lead-scale", action="store_true", help="短的字声母也跟着短一点（√倍）：配 train.py --keep-consonant")
 ap.add_argument("--style", default="auto", help="用哪种嗓音：念（平着念的录音）/ 唱（照旋律唱的录音）/ auto = 录过唱的就用唱")
 ap.add_argument("--spread", type=float, default=0.0, help="泛音的相位色散（0 = 所有泛音同时到顶；0.4 上下和录音里量到的最接近）")
+ap.add_argument("--breath", type=float, default=1.0, help="气声（噪声那一路）乘多少；0 = 只有泛音（和 muser 里 yssinger 的 breath 是一回事）")
 ap.add_argument("--consonant", type=float, default=0.0, help="字头（元音开始之前）的气声、擦声加减多少 dB")
 ap.add_argument("--vowel-noise", type=float, default=0.0, help="元音里的气声加减多少 dB（负的是减）。辅音不动")
 ap.add_argument("--no-minphase", dest="minphase", action="store_false", help="对比用：泛音同时到顶（默认按声道的规律排开——听过对比后定的）"); ap.add_argument("--jitter", type=float, default=1.0, help="快的抖动乘多少（0 = 只留慢的起伏）")
@@ -79,6 +80,7 @@ with torch.no_grad():
     if a.vowel_noise:
         g = np.where((idx >= 0) & (tv > 0.03), a.vowel_noise, 0.0); g = np.convolve(g, np.hanning(9) / np.hanning(9).sum(), "same")      # 元音开头 30 毫秒之后才动，前后 20 毫秒渐变
         noise = noise + torch.from_numpy(g.astype(np.float32))[None, :, None] * (math.log(10) / 20)
+    if a.breath != 1.0: noise = noise + math.log(max(a.breath, 1e-9))
     y = voice(net, env, noise, torch.from_numpy(f)[None], T * HOP, noise_seed=1, floor=0.0 if a.no_floor else lowest, minphase=a.minphase, spread=a.spread)
 y = y[0].numpy(); y = y / max(1e-6, np.abs(y).max()) * 0.7
 save(a.out, y); print("写好了 %s：%.1f 秒，%d 个字" % (a.out, len(y) / SR, len(segs)))
