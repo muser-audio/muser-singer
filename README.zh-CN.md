@@ -2,9 +2,28 @@
 
 [English](README.md)
 
-用你自己的嗓子唱歌：照着歌词一拍一个字**平着念**（不用会唱），十几分钟的录音训练出一个只属于你的小模型，它再照 [muser](https://github.com/claw-works/muser) 工程里的谱子把歌唱出来。
+用你自己的嗓子唱歌：照着歌词一拍一个字**平着念**（不用会唱），十几分钟的录音训练出一个只属于你的小模型，它再照 [muser](https://github.com/muser-audio/muser) 工程里的谱子把歌唱出来。
 
 这是试验阶段的代码（纯 Python），方法还在变。定型以后推理会写进 muser 的引擎。
+
+## 最省事的办法：把歌词念一遍
+
+新方法 `base`：从一个[底模](https://huggingface.co/muser-audio/muser-singer-base-zh-15m)开始。底模听 218 个人朗读，已经学会了普通话，所以只差你的声音。原理和量到的结果见[技术报告](docs/read-once-sing.md)。
+
+```
+pip install -r requirements.txt
+muser singer prep me song.muser.json --pitches C4                       # 排出要念的句子，每句一遍；音高选和要唱的差不多的
+muser singer record me --for song.muser.json --open                     # 一拍一个字
+muser singer align me
+python3 trainer.py me --method base                                     # 训练：M4 Pro 上约 17 分钟。第一次会自动下载底模
+python3 sing.py me song.muser.json --method base -o vocal.wav           # 唱：只出人声。不用显卡，157 秒的歌约 8 秒
+python3 mix.py  me song.muser.json --method base --tracks 歌声 -o song.wav   # 唱，连伴奏一起（歌声 = 唱的那条轨的名字）
+
+python3 trainer.py me --method base --resume                            # 以后写了新歌：念一遍，接着上一次的训
+python3 sing.py me song.muser.json --method base --transpose -12 -o low.wav  # 低八度
+```
+
+还不能直接在 muser 里唱（`yssinger:` 只认 `ddsp` 的模型）：先出人声，或者用 `mix.py`。目前只在一位男声上测过。
 
 ## 它是怎么回事
 
@@ -15,23 +34,26 @@
 
 新加一首歌不用重头训练：在已有的模型上接着练十来分钟（`--resume --focus`）。
 
-## 三种方法
+## 四种方法
 
-训练和唱都用 `--method` 选，三种可以并存（各存各的模型文件）。
+训练和唱都用 `--method` 选，四种可以并存（各存各的模型文件）。
 
 | 方法 | 怎么出声音 | 模型 | 特点 |
 |---|---|---|---|
 | `mel`（默认） | 网络出频谱图（128 带 mel），唱歌用的声码器 chiaki 把它变成声音；音高直接给声码器 | `mel.pt` 11 MB + 声码器 57 MB（所有人共用） | 最好听、咬字最准；带一点气声和沙。44.1 kHz。训练最快 |
 | `ddsp` | 网络出"嘴型"（一条包络）和气声，声音由公式算：一组泛音 + 滤过的噪声 | `model.pt` 4 MB | 不依赖任何别的模型，最小；音质偏"糙"。32 kHz |
+| `base` | 从**底模**（218 个人的朗读训成，1503 万参数）开始学你；网络出 WORLD 参数，清声母直接用你录音里的 | `base.safetensors` 31 MB，自成一体 | 要录的最少：**一首歌的词念一遍**就能唱这首歌。32 kHz |
 | `ddsp-gan` | `ddsp` 后面接一个很小的修饰网络，训练时加鉴别器 | `model_gan.pt` 4.5 MB | 试验性的：照录音重唱更像，照谱子唱和 `ddsp` 听不出差别；训练慢一倍多 |
 
 ## 装
 
 ```
-pip install -r requirements.txt        # numpy scipy torch onnxruntime matplotlib
+pip install -r requirements.txt        # numpy scipy torch onnxruntime matplotlib pyworld-prebuilt safetensors
 ```
 
 还要 `ffmpeg` 和 `muser`（在 PATH 上；`mix.py`、导唱要用）。在 Apple M4 Pro 上用 MPS 训练；别的机器给 `--device cpu` 或 `cuda`。
+
+`base` 的底模第一次用的时候自动下载（151 MB，放 `~/Music/singer-base/`）：先试 [Hugging Face](https://huggingface.co/muser-audio/muser-singer-base-zh-15m)，连不上或太慢就换 [ModelScope](https://modelscope.cn/models/cloudbeer/muser-singer-base-zh-15m)；想用自己的底模，把 `MUSER_SINGER_BASE` 指过去。
 
 **声码器（`mel` 方法要用）不在这个仓库里**，自己下载，放到 `~/Music/singer-vocoders/`（或者用环境变量 `MUSER_SINGER_VOCODERS` 指到别处）：
 
@@ -60,6 +82,10 @@ python3 trainer.py <名字> --method mel --steps 12000
 #   以后新加一首歌：接着练，六成时间练新歌
 python3 trainer.py <名字> --method mel --resume --focus <工程文件名里的字>:0.6 --steps 3000
 
+#   或者从底模开始：每句念一遍就够，念的高度和要唱的差不多（muser singer prep <名字> song.muser.json --pitches C4）
+python3 trainer.py <名字> --method base                                 # 3000 步，M4 Pro 上约 17 分钟
+python3 trainer.py <名字> --method base --resume                        # 以后写了新歌：念一遍，接着上一次的训
+
 # 5 唱
 python3 sing.py <名字> song.muser.json --method mel -o vocal.wav        # 只出人声
 python3 mix.py  <名字> song.muser.json --method mel -o song.wav         # 把工程里唱歌的轨换成它，连伴奏一起渲染
@@ -70,7 +96,7 @@ python3 export.py <名字>                                               # 写�
 
 **录多少**：每个音高一遍；三个音高（低、中、高）起步，五个更稳。一首 3 分半的歌约 25 句，一个音高念一遍 5 分钟。录音页面会给每一句报信噪比：绿的过，红的重录。普通耳机线上的话筒就行，靠近嘴一拳以内。
 
-**可选的一层：照旋律唱。** 录音页面里切到"升级：照旋律唱"，先听导唱再录，可以整句移调，想录几句录几句。三种方法默认都不用它们；训练时加 `--with-sung` 才用上（那时唱出来的揉音快慢、深浅和字头的滑音也改用从这些录音里量到的）。
+**可选的一层：照旋律唱。** 录音页面里切到"升级：照旋律唱"，先听导唱再录，可以整句移调，想录几句录几句。各种方法默认都不用它们；训练时加 `--with-sung` 才用上（那时唱出来的揉音快慢、深浅和字头的滑音也改用从这些录音里量到的）。
 
 ## 量到的
 
@@ -111,6 +137,7 @@ python3 export.py <名字>                                               # 写�
 | `trainer.py` | 训练的总入口（选方法） |
 | `train.py` `model.py` `disc.py` | `ddsp` / `ddsp-gan`：训练、网络和发声公式、修饰网络和鉴别器 |
 | `meltrain.py` `melmodel.py` `vocode.py` `melfilter.py` | `mel`：训练、网络、声码器、mel 滤波器 |
+| `basetrain.py` `basemodel.py` `basesing.py` | `base`：接着底模训、网络和 WORLD 的分解合成、唱 |
 | `sing.py` `melsing.py` `mix.py` | 唱（只出人声）、连伴奏渲染 |
 | `tools/` | 检验和找毛病用的：`holdout.py` `meleval.py`（留一部分录音不训练，看差多少）、`ganeval.py`、`diag.py`、`oracle.py`、`alplot.py`（画对齐）、`retrain_all.sh`（三种方法依次从头训练并计时） |
 | `examples/` | 示范曲《替我唱》的 muser 工程（整首和短版）：歌声那条轨写的是 muser 自带的男高音，用 `mix.py` 换成你的 |
@@ -129,10 +156,11 @@ python3 trainer.py <名字> --method mel --steps 6000
 python3 mix.py <名字> examples/tiwochang-short.muser.json --method mel -o tiwochang.wav
 ```
 
-伴奏用的乐器在 [muser-yinse](https://github.com/claw-works/muser-yinse) 里（`MUSER_YINSE_PATH` 指过去）。
+伴奏用的乐器在 [muser-yinse](https://github.com/muser-audio/muser-yinse) 里（`MUSER_YINSE_PATH` 指过去）。
 
 ## 授权
 
 代码：MIT 或 Apache-2.0，任选（和 muser 一样）。示范曲《替我唱》（词、曲、编曲：克劳德·肥波）随代码同样的授权。
+底模有自己的页面和授权（Apache-2.0，用 AISHELL-3 训练）；只用在你自己的声音，或者本人同意的声音上。
 声码器不在仓库里，各有各的授权：Chiaki-Vocoder 是 Apache-2.0（© Chiaki.C，用的时候保留它的 LICENSE 和 NOTICE.txt）；BigVGAN 是 MIT（NVIDIA）。
 你录的声音和训练出来的模型是你自己的。

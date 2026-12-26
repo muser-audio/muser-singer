@@ -1,10 +1,11 @@
-"""唱：python3 sing.py <歌手名> <工程.muser.json> -o out.wav [--method ddsp|ddsp-gan|mel] [--track 歌声] [--from 秒] [--to 秒] [--transpose 半音]
+"""唱：python3 sing.py <歌手名> <工程.muser.json> -o out.wav [--method ddsp|ddsp-gan|mel|base] [--track 歌声] [--from 秒] [--to 秒] [--transpose 半音]
 --method 和训练时用的一样（默认 ddsp；mel 出 44.1 kHz，别的 32 kHz）。
 照工程里唱的那条轨（每个字的拼音、音高、时间）用训练好的模型唱出来。只出人声。"""
 import sys, os, runpy
 if "--method" in sys.argv:      # 方法不是 ddsp 的：交给那种方法的脚本（参数原样）
     _i = sys.argv.index("--method"); _m = sys.argv[_i + 1]; del sys.argv[_i:_i + 2]
     if _m == "mel": sys.argv[0] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "melsing.py"); runpy.run_path(sys.argv[0], run_name="__main__"); sys.exit(0)
+    if _m == "base": sys.argv[0] = os.path.join(os.path.dirname(os.path.abspath(__file__)), "basesing.py"); runpy.run_path(sys.argv[0], run_name="__main__"); sys.exit(0)
     if _m == "ddsp-gan" and "--model" not in sys.argv: sys.argv += ["--model", "model_gan.pt"]
 import argparse, os, json, math, numpy as np, torch
 from common import *

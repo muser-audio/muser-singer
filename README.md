@@ -2,9 +2,28 @@
 
 [中文](README.zh-CN.md)
 
-Sing with your own voice: chant the lyrics **on one flat pitch**, one syllable per beat (you do not need to be able to sing), and some ten minutes of that train a small model of your voice, which then sings the score of a [muser](https://github.com/claw-works/muser) project.
+Sing with your own voice: chant the lyrics **on one flat pitch**, one syllable per beat (you do not need to be able to sing), and some ten minutes of that train a small model of your voice, which then sings the score of a [muser](https://github.com/muser-audio/muser) project.
 
 Experimental code (plain Python); the method is still changing. Once it settles, inference moves into muser's engine.
+
+## The quick way: read the lyrics once
+
+Method `base`, new: it starts from a [base model](https://huggingface.co/muser-audio/muser-singer-base-zh-15m) that learned Mandarin from 218 people reading aloud, so all it needs from you is your voice. How it works and what was measured: [technical report](docs/read-once-sing.md) (Chinese).
+
+```
+pip install -r requirements.txt
+muser singer prep me song.muser.json --pitches C4                       # the lines to read, once each, at about the height you want to sing
+muser singer record me --for song.muser.json --open                     # one syllable a beat
+muser singer align me
+python3 trainer.py me --method base                                     # training: about 17 minutes on an M4 Pro. The base model is downloaded the first time
+python3 sing.py me song.muser.json --method base -o vocal.wav           # singing: the vocal alone; no GPU, about 8 s for a 157-second song
+python3 mix.py  me song.muser.json --method base --tracks 歌声 -o song.wav   # with the accompaniment (歌声 = the sung track's name)
+
+python3 trainer.py me --method base --resume                            # a new song later: read it once, go on from the last model
+python3 sing.py me song.muser.json --method base --transpose -12 -o low.wav  # an octave lower
+```
+
+It cannot sing inside muser yet (`yssinger:` takes `ddsp` models only): render the vocal, or use `mix.py`. Tested so far on one male voice.
 
 ## How it works
 
@@ -15,7 +34,7 @@ Experimental code (plain Python); the method is still changing. Once it settles,
 
 A new song does not need training from scratch: continue the existing model for some ten minutes (`--resume --focus`).
 
-## Three methods
+## Four methods
 
 Chosen with `--method` for training and singing; each keeps its own model file, so they can live side by side.
 
@@ -23,15 +42,18 @@ Chosen with `--method` for training and singing; each keeps its own model file, 
 |---|---|---|---|
 | `mel` (default) | the network predicts a 128-band mel spectrogram; a singing vocoder (chiaki) turns it into sound, and is given the pitch directly | `mel.pt` 11 MB + the vocoder 57 MB (shared by all singers) | the best sounding and the clearest diction; somewhat breathy and hoarse. 44.1 kHz. Fastest to train |
 | `ddsp` | the network predicts a vocal-tract envelope and breath noise; the sound is computed: a bank of harmonics plus filtered noise | `model.pt` 4 MB | depends on no other model, smallest; rougher. 32 kHz |
+| `base` | starts from a **base model** (218 people reading aloud, 15 M parameters) and adapts it to you; the network predicts WORLD parameters, unvoiced consonants are cut from your own recordings | `base.safetensors` 31 MB, complete in itself | the least to record: **reading one song's lyrics once** is enough to sing it. 32 kHz |
 | `ddsp-gan` | `ddsp` followed by a tiny refiner network, trained with discriminators | `model_gan.pt` 4.5 MB | experimental: closer to the recordings when re-singing them, no audible gain when singing a score; trains at less than half the speed |
 
 ## Install
 
 ```
-pip install -r requirements.txt        # numpy scipy torch onnxruntime matplotlib
+pip install -r requirements.txt        # numpy scipy torch onnxruntime matplotlib pyworld-prebuilt safetensors
 ```
 
 Also `ffmpeg`, and `muser` on the PATH (for `mix.py` and the guide vocal). Training uses MPS on Apple silicon; pass `--device cpu` or `cuda` elsewhere.
+
+The base model for `base` is downloaded the first time it is used (151 MB, into `~/Music/singer-base/`) from [Hugging Face](https://huggingface.co/muser-audio/muser-singer-base-zh-15m), or [ModelScope](https://modelscope.cn/models/cloudbeer/muser-singer-base-zh-15m) if that is out of reach or slow; `MUSER_SINGER_BASE` points to a copy of your own.
 
 **The vocoder for `mel` is not in this repository.** Download it into `~/Music/singer-vocoders/` (or point `MUSER_SINGER_VOCODERS` somewhere else):
 
@@ -59,6 +81,10 @@ muser singer train <name> --method ddsp                              # align + s
 python3 trainer.py <name> --method mel --steps 12000
 #   a new song later: continue, 60% of the time on the new song
 python3 trainer.py <name> --method mel --resume --focus <part of the project file name>:0.6 --steps 3000
+
+#   or adapt the base model: record each line once, at about the height you want to sing (muser singer prep <name> song.muser.json --pitches C4)
+python3 trainer.py <name> --method base                              # 3000 steps, about 17 minutes on an M4 Pro
+python3 trainer.py <name> --method base --resume                     # a new song later: read it once, go on from the last model
 
 # 5 sing
 python3 sing.py <name> song.muser.json --method mel -o vocal.wav     # the vocal alone
@@ -110,6 +136,7 @@ Also:
 | `trainer.py` | the one entry for training (choose the method) |
 | `train.py` `model.py` `disc.py` | `ddsp` / `ddsp-gan`: training, the network and the synthesis formula, refiner and discriminators |
 | `meltrain.py` `melmodel.py` `vocode.py` `melfilter.py` | `mel`: training, the network, the vocoders, the mel filterbank |
+| `basetrain.py` `basemodel.py` `basesing.py` | `base`: adapting the base model, the network with WORLD analysis and synthesis, singing |
 | `sing.py` `melsing.py` `mix.py` | singing (the vocal alone), rendering with the accompaniment |
 | `tools/` | checks and diagnostics: `holdout.py`, `meleval.py` (hold some takes out of training and measure the gap), `ganeval.py`, `diag.py`, `oracle.py`, `alplot.py` (plot the alignment), `retrain_all.sh` (train the three methods from scratch, timed) |
 | `examples/` | the demo song 替我唱 (Sing for me) as muser projects, full and short: the sung track is written for muser's built-in tenor; `mix.py` replaces it with yours |
@@ -128,10 +155,11 @@ python3 trainer.py <name> --method mel --steps 6000
 python3 mix.py <name> examples/tiwochang-short.muser.json --method mel -o tiwochang.wav
 ```
 
-The accompaniment's instruments are in [muser-yinse](https://github.com/claw-works/muser-yinse) (point `MUSER_YINSE_PATH` at it).
+The accompaniment's instruments are in [muser-yinse](https://github.com/muser-audio/muser-yinse) (point `MUSER_YINSE_PATH` at it).
 
 ## Licence
 
 Code: MIT or Apache-2.0, at your option (as muser). The demo song 替我唱 (words, music and arrangement: 克劳德·肥波) comes under the same terms.
+The base model has its own page and licence (Apache-2.0, trained on AISHELL-3); adapt it only to your own voice or to a voice whose owner has agreed.
 The vocoders are not in the repository and have their own licences: Chiaki-Vocoder is Apache-2.0 (© Chiaki.C; keep its LICENSE and NOTICE.txt when you use it); BigVGAN is MIT (NVIDIA).
 Your recordings and the models trained on them are yours.

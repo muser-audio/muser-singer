@@ -3,3 +3,5 @@ scipy
 torch
 onnxruntime
 matplotlib
+pyworld-prebuilt
+safetensors

@@ -203,7 +203,7 @@ date: "技术报告（未发表）· 2026 年 12 月 26 日"
 
 ## 复现
 
-代码与数据目前在实验目录 `musik/projects/christmas/overtime/ddsp-baseline/`，尚未并入本仓库的正式流程。
+接着训和唱已并入本仓库（`--method base`：`basetrain.py`、`basemodel.py`、`basesing.py`），底模在 [Hugging Face](https://huggingface.co/muser-audio/muser-singer-base-zh-15m)。下表是实验时的文件，不在本仓库里。
 
 | 步骤 | 文件 |
 |---|---|

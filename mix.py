@@ -6,7 +6,7 @@ import argparse, json, os, subprocess, sys, tempfile, numpy as np
 from common import *
 from score import sung_notes
 
-ap = argparse.ArgumentParser(); ap.add_argument("singer"); ap.add_argument("project"); ap.add_argument("-o", "--out", required=True); ap.add_argument("--tracks", default="歌声,和声"); ap.add_argument("--model"); ap.add_argument("--method", default="mel", help="mel / ddsp / ddsp-gan：和训练时用的一样"); ap.add_argument("--keep")
+ap = argparse.ArgumentParser(); ap.add_argument("singer"); ap.add_argument("project"); ap.add_argument("-o", "--out", required=True); ap.add_argument("--tracks", default="歌声,和声"); ap.add_argument("--model"); ap.add_argument("--method", default="mel", help="mel / ddsp / ddsp-gan / base：和训练时用的一样"); ap.add_argument("--keep")
 a, extra = ap.parse_known_args()      # 剩下的参数原样交给 sing.py
 W = a.keep or tempfile.mkdtemp(); os.makedirs(W, exist_ok=True); here = os.path.dirname(os.path.abspath(__file__)); src = os.path.abspath(a.project); base = os.path.dirname(src)
 p = json.load(open(src, encoding="utf-8")); spb = 60.0 / p["tempo"]
